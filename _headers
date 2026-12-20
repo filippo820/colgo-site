@@ -11,3 +11,19 @@
 # rifatte: sette giorni, non di piu'.
 /screenshots/*
   Cache-Control: public, max-age=604800
+
+# Intestazioni di sicurezza, su tutte le pagine (HSTS lo mette gia' Netlify).
+# La CSP permette SOLO cio' che il sito carica davvero (analisi del 20/12/2026):
+#   - script: i blocchi <script> in linea e gli onclick (da qui 'unsafe-inline',
+#     gli attributi non si coprono con un hash) + Google Analytics 4 (gtag);
+#   - stili: <style> e style="" in linea;
+#   - font: solo /fonts/ (locali, niente Google Fonts);
+#   - immagini: locali, data:image/svg+xml in linea, pixel di GA4;
+#   - connessioni: l'assistente su app.colgo.app/api/site-chat e GA4;
+#   - nessun iframe, nessun plugin; il sito non si fa incorniciare da altri.
+# Se si aggiunge un servizio esterno va aggiunto QUI, o il browser lo blocca.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; connect-src 'self' https://app.colgo.app https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()

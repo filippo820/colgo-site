@@ -184,7 +184,40 @@ dello spagnolo arrivano da lì. `privacy.html` non usava font web e non li ha.
   spengono le animazioni, lascia il titolo dell'hero a opacità zero. Fermare
   `setInterval` (l'occhio) e le animazioni infinite. Le schermate JPG danno
   rumore anche confrontando una versione con se stessa.
-- 🔴 **GA4 parte prima del consenso, e il banner non esiste**: `gtag` si carica
-  nel `<head>` di tutte le 75 pagine, senza Consent Mode. L'informativa invece
-  dice che i cookie analitici «richiedono il tuo consenso» e cita «il banner
-  presente al primo accesso». Solo riferito, non toccato.
+- ✅ ~~GA4 parte prima del consenso, e il banner non esiste~~: era vero fino al
+  21/12/2026, risolto (vedi la sezione «Consenso e Google Analytics» qui sotto).
+
+## Consenso e Google Analytics (dal 21/12/2026, merge `a04c16e`)
+- **Nessun `gtag` nelle pagine.** Il `<head>` di ogni pagina carica solo
+  `/assets/consent.js` (`defer`). È lì il banner in cinque lingue (la lingua la
+  prende da `<html lang>`), ed è lì il tracciamento esteso di prima (scroll,
+  tempo, sezioni, clic, cambio lingua, uscita).
+- **gtag si carica solo dopo «Accetta».** Prima della scelta, e con «Rifiuta», non
+  parte nessuna richiesta verso Google e non si scrive nessun cookie. La scelta sta
+  in `localStorage['effepi-consent']` (`granted`/`denied`). Consent Mode:
+  `analytics_storage` granted solo dopo il consenso; `ad_storage`,
+  `ad_user_data` e `ad_personalization` sempre denied.
+- **Due proprietà GA4:**
+  - **Colgo** `G-4JCQ1EGSR9`: page_view più gli eventi del tracciamento esteso
+    (mandati con `send_to` solo a lei);
+  - **Effepi** `G-BM0NCWES0B`: comune a tutti i siti Effepi, riceve le
+    page_view standard.
+- **Linker cross-domain** su entrambe: `effepi.app, colgo.app, stockamo.com,
+  ildieci.eu, ilcinque.eu, gustav.it`, `accept_incoming: true`. I link verso
+  quei domini escono con `?_gl=…`, così il visitatore resta lo stesso.
+- **Revoca:** «Preferenze cookie» nel piede di ogni pagina (`data-consent-open`)
+  riapre il banner. «Rifiuta» prima fa `consent update` a denied, poi cancella
+  `_ga`/`_ga_*` e ricarica. ⚠️ Senza quell'update gtag riscrive `_ga_*` uscendo
+  dalla pagina (visto nei test).
+- **CSP** (`_headers`): bastano i domini GA4 già ammessi; il nuovo ID non chiede
+  altro. Lo stile del banner lo inietta lo script (`style-src 'unsafe-inline'`).
+- **Informativa** (`privacy.html`, sezione 5 con l'ancora `#cookie`): nomina le
+  due proprietà con gli ID, i cookie (`_ga`, `_ga_4JCQ1EGSR9`,
+  `_ga_BM0NCWES0B`, fino a 2 anni), la condivisione tra i siti Effepi, la revoca
+  da «Preferenze cookie». Base giuridica delle statistiche: **consenso**
+  (6.1.a), non legittimo interesse. Niente «dati anonimi»: GA4 usa identificativi.
+- **Come si prova:** `netlify dev` più Chrome headless (playwright-core con
+  `channel: 'chrome'`). Si contano le richieste verso google/doubleclick e i
+  `g/collect` per `tid`. `netlify dev` crea `.gitignore` e `.netlify/`: vanno
+  tolti dopo.
+- L'app (`app.colgo.app`, repo `stayring`) **non usa GA** (verificato).
